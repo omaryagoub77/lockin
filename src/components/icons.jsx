@@ -99,6 +99,28 @@ export function MenuIcon({ size = 18, ...props }) {
   );
 }
 
+export function DownloadIcon({ size = 16, ...props }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M8 2.5v8" />
+      <path d="m4.8 7.7 3.2 3.2 3.2-3.2" />
+      <path d="M2.8 12.5h10.4" />
+    </svg>
+  );
+}
+
 export function LockIcon({ size = 16, ...props }) {
   return (
     <svg

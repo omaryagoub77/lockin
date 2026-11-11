@@ -1,0 +1,136 @@
+.specular-button {
+  --sb-radius: 18px;
+  --sb-tint: #ffffff;
+  --sb-tint-opacity: 0.04;
+  --sb-blur: 0px;
+  --sb-text-color: #f5f5f5;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0;
+  border: 1px solid rgba(130, 255, 156, 0.48);
+  border-radius: var(--sb-radius);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--sb-text-color);
+  background: linear-gradient(145deg, #239d42 0%, #08752b 100%);
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(16, 185, 48, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(var(--sb-blur));
+  backdrop-filter: blur(var(--sb-blur));
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.specular-button:active {
+  transform: scale(0.97);
+}
+
+.specular-button:hover {
+  border-color: rgba(160, 255, 177, 0.68);
+  background: linear-gradient(145deg, #2caf4e 0%, #0b8131 100%);
+}
+
+.specular-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sb-text-color) 55%, transparent);
+  outline-offset: 3px;
+}
+
+.specular-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.specular-button:disabled:active {
+  transform: none;
+}
+
+.specular-button.site-action-button.btn {
+  min-height: 52px;
+  padding: 0 1.55rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.specular-button.site-action-button.btn--primary,
+.specular-button.site-action-button.btn--ghost {
+  border-color: rgba(130, 255, 156, 0.48);
+  background: linear-gradient(145deg, #239d42 0%, #08752b 100%);
+  color: #f5f5f5;
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(16, 185, 48, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.specular-button.site-action-button.btn--primary:hover,
+.specular-button.site-action-button.btn--ghost:hover {
+  border-color: rgba(160, 255, 177, 0.68);
+  background: linear-gradient(145deg, #2caf4e 0%, #0b8131 100%);
+}
+
+.specular-button.site-action-button.header-cta {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border-color: rgba(130, 255, 156, 0.48);
+  background: linear-gradient(145deg, #239d42 0%, #08752b 100%);
+  color: #f5f5f5;
+  font-size: 0.84rem;
+  letter-spacing: -0.005em;
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(16, 185, 48, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.specular-button.site-action-button.header-cta:hover {
+  border-color: rgba(160, 255, 177, 0.68);
+  background: linear-gradient(145deg, #2caf4e 0%, #0b8131 100%);
+}
+
+.specular-button--sm {
+  padding: 10px 20px;
+  font-size: 0.875rem;
+}
+
+.specular-button--md {
+  padding: 14px 28px;
+  font-size: 1rem;
+}
+
+.specular-button--lg {
+  padding: 18px 38px;
+  font-size: 1.125rem;
+}
+
+.specular-button__light {
+  position: absolute;
+  inset: -24px;
+  z-index: 1;
+  display: block;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  background: transparent;
+  pointer-events: none;
+}
+
+.specular-button__label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}

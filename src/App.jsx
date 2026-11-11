@@ -1,76 +1,113 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import SiteHeader from './components/SiteHeader.jsx';
 import Hero from './components/Hero.jsx';
-import { SoapBubbleMaterial } from './components/soap-bubble/index.js';
-import { soapBubbleConfig } from './config/liquidGlassConfig.js';
 import './App.css';
 
 const ProductTour = lazy(() => import('./components/ProductTour.jsx'));
 const Principles = lazy(() => import('./components/Principles.jsx'));
-const Closing = lazy(() => import('./components/Closing.jsx'));
 const SiteFooter = lazy(() => import('./components/SiteFooter.jsx'));
+const GlowCursor = lazy(() => import('./components/GlowCursor.jsx'));
 
 export default function App() {
-  const backdropRef = useRef(null);
-  const [reducedMotion, setReducedMotion] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const [cursorReady, setCursorReady] = useState(false);
+  const [productActiveStep, setProductActiveStep] = useState('dashboard');
+  const [productInView, setProductInView] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const updateReducedMotion = () => setReducedMotion(query.matches);
-    query.addEventListener('change', updateReducedMotion);
-    return () => query.removeEventListener('change', updateReducedMotion);
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(() => setCursorReady(true), { timeout: 1200 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timeoutId = window.setTimeout(() => setCursorReady(true), 500);
+    return () => window.clearTimeout(timeoutId);
   }, []);
 
   useEffect(() => {
-    const nodes = Array.from(document.querySelectorAll('[data-reveal]'));
-    if (nodes.length === 0) return undefined;
-
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || !('IntersectionObserver' in window)) {
-      nodes.forEach((node) => node.classList.add('is-revealed'));
-      return undefined;
-    }
+    const canObserve = !reduceMotion && 'IntersectionObserver' in window;
+    const observer = canObserve
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add('is-revealed');
+              observer.unobserve(entry.target);
+            });
+          },
+          { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+        )
+      : null;
+    const observeReveals = (root) => {
+      if (root.nodeType !== Node.ELEMENT_NODE) return;
+      if (root.matches('[data-reveal]')) {
+        if (observer) observer.observe(root);
+        else root.classList.add('is-revealed');
+      }
+      root.querySelectorAll('[data-reveal]').forEach((node) => {
+        if (observer) observer.observe(node);
+        else node.classList.add('is-revealed');
+      });
+    };
+    const content = document.querySelector('main') ?? document.body;
+    observeReveals(content);
+    const mutationObserver = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach(observeReveals));
+    });
+    mutationObserver.observe(content, { childList: true, subtree: true });
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add('is-revealed');
-          observer.unobserve(entry.target);
-        });
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    );
-
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    return () => {
+      mutationObserver.disconnect();
+      observer?.disconnect();
+    };
   }, []);
 
   return (
-    <div ref={backdropRef}>
-      <SoapBubbleMaterial {...soapBubbleConfig} backdrop={backdropRef} paused={reducedMotion}>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <SiteHeader />
-        <main id="main" tabIndex={-1}>
-          <Hero />
-          <Suspense fallback={null}>
-            <ProductTour />
-          </Suspense>
-          <Suspense fallback={null}>
-            <Principles />
-          </Suspense>
-          <Suspense fallback={null}>
-            <Closing />
-          </Suspense>
-        </main>
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      {/* Decorative full-page cursor glow. Fixed, non-interactive, no layout impact. */}
+      {cursorReady && (
         <Suspense fallback={null}>
-          <SiteFooter />
+          <GlowCursor
+            color="#10b930"
+            intensity={1.3}
+            trailWidth={3}
+            linger={1.4}
+            glow={1.2}
+            clickBurst
+            theme="dark"
+            maxDevicePixelRatio={1.5}
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 85,
+              width: '100vw',
+              height: '100dvh',
+              pointerEvents: 'none',
+            }}
+          />
         </Suspense>
-      </SoapBubbleMaterial>
-    </div>
+      )}
+      <SiteHeader productInView={productInView} />
+      <main id="main" tabIndex={-1}>
+        <Hero />
+        <Suspense fallback={null}>
+          <ProductTour
+            activeStep={productActiveStep}
+            onActiveStepChange={setProductActiveStep}
+            onPresentationChange={setProductInView}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Principles />
+        </Suspense>
+      </main>
+      <Suspense fallback={null}>
+        <SiteFooter />
+      </Suspense>
+    </>
   );
 }

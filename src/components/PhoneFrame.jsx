@@ -1,9 +1,9 @@
 import { memo } from 'react';
 import './PhoneFrame.css';
 
-function PhoneFrame({ src, alt, className = '', priority = false, style }) {
+function PhoneFrame({ src, alt, className = '', priority = false, style, surfaceRef }) {
   return (
-    <figure className={`phone ${className}`.trim()} style={style}>
+    <figure className={`phone ${className}`.trim()} style={style} ref={surfaceRef}>
       <div className="phone__screen">
         <img
           src={src}

@@ -1,23 +1,13 @@
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('/fonts/space-grotesk-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-}
-
+/*
+ * SF Pro Display / SF Pro Text are Apple system fonts and are not
+ * redistributable. The stack in global.css resolves to the real system fonts
+ * on Apple devices; everywhere else Geist (SIL Open Font License) is the
+ * licensed, metrically calm equivalent used as the fallback.
+ */
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/geist-latin.woff2') format('woff2');
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 100 800;
   font-display: swap;
 }

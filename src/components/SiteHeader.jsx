@@ -1,42 +1,37 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import SiteBrand from './SiteBrand.jsx';
 import { ArrowUpRight, CloseIcon, MenuIcon } from './icons.jsx';
-import {
-  headerSoapBubbleConfig,
-  liquidGlassConfig,
-  liquidGlassTint,
-} from '../config/liquidGlassConfig.js';
-import SoapBubbleLink from './SoapBubbleLink.jsx';
-import { SoapBubbleButton, SoapBubbleSurface } from './soap-bubble/index.js';
+import SiteActionButton from './SiteActionButton.jsx';
+import { liquidGlassConfig } from '../config/liquidGlassConfig.js';
 import './SiteHeader.css';
 
 const links = [
+  { href: '#top', label: 'Home' },
   { href: '#product', label: 'Product' },
-  { href: '#limits', label: 'Limits' },
-  { href: '#focus', label: 'Focus' },
-  { href: '#partner', label: 'Partner' },
-  { href: '#stats', label: 'Stats' },
+  { href: '#how', label: 'About the app' },
 ];
 
-function SiteHeader() {
+function SiteHeader({ productInView }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [mobileViewport, setMobileViewport] = useState(
-    () => window.matchMedia('(max-width: 900px)').matches,
+    () => window.matchMedia('(max-width: 1000px)').matches,
   );
-  const [activeLink, setActiveLink] = useState(() => {
-    const hash = window.location.hash;
-    return links.some((link) => link.href === hash) ? hash : links[0].href;
-  });
+  const [activeLink, setActiveLink] = useState('#top');
   const [indicator, setIndicator] = useState({ x: 0, y: 0, width: 0, height: 0, ready: false });
   const toggleRef = useRef(null);
   const menuRef = useRef(null);
   const navRef = useRef(null);
   const linkRefs = useRef(new Map());
-  const navigationIntentRef = useRef(null);
+  const activeRef = useRef('#top');
+  const navIntentRef = useRef(null);
+  const scheduleActiveLinkUpdateRef = useRef(null);
+  const productInViewRef = useRef(productInView);
+  productInViewRef.current = productInView;
+  const currentActiveLink = productInView ? '#product' : activeLink;
 
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 900px)');
+    const media = window.matchMedia('(max-width: 1000px)');
     const updateViewport = () => setMobileViewport(media.matches);
     media.addEventListener('change', updateViewport);
     return () => media.removeEventListener('change', updateViewport);
@@ -60,74 +55,155 @@ function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    const sections = links.map(({ href }) => document.querySelector(href)).filter(Boolean);
-    if (sections.length === 0) return undefined;
-
+    const observedSections = new Set();
+    let observer;
     let frame = 0;
+    let alive = true;
+
+    // Nav targets in document order. The tour's step sections are nested inside
+    // #product, so treating them as checkpoints (rather than asking which box
+    // contains a fixed line) keeps the parent from stealing the active state.
+    const targets = () =>
+      links
+        .map(({ href }) => ({ href, node: document.querySelector(href) }))
+        .filter(({ node }) => node);
+
+    // Reading line matches the exact point where smooth anchor navigation lands
+    // a section (scroll-padding-top), just below the floating header. A link
+    // only takes over when its section top has reached that line, which keeps
+    // the next section from stealing the active state while the previous one
+    // is still being viewed.
+    const headerInset = () => {
+      const bottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 76;
+      return Math.min(Math.round(bottom + 8), Math.round(window.innerHeight * 0.3));
+    };
+    const readingLine = () => {
+      const top = headerInset();
+      const anchorInset = Number.parseFloat(
+        getComputedStyle(document.documentElement).scrollPaddingTop,
+      );
+      return Math.min(
+        Math.max(Number.isFinite(anchorInset) ? anchorInset : top, top),
+        Math.round(window.innerHeight * 0.3),
+      );
+    };
+    const sectionAt = (line) => {
+      let candidate = '';
+      targets().forEach(({ href, node }) => {
+        if (node.getBoundingClientRect().top <= line) candidate = href;
+      });
+      return candidate;
+    };
+
+    const apply = (next) => {
+      if (!alive || next === activeRef.current) return;
+      activeRef.current = next;
+      setActiveLink(next);
+    };
+
     const updateActiveLink = () => {
       frame = 0;
-      const marker = Math.min(window.innerHeight * 0.38, 320);
-      const navigationTarget = navigationIntentRef.current;
-      if (navigationTarget) {
-        const targetSection = sections.find((section) => `#${section.id}` === navigationTarget);
-        const targetRect = targetSection?.getBoundingClientRect();
-        if (targetRect && (targetRect.top > marker || targetRect.bottom < marker)) return;
-        navigationIntentRef.current = null;
+
+      // While an anchor click is smooth-scrolling, hold the chosen link so the
+      // indicator never flickers through intermediate sections.
+      const intent = navIntentRef.current;
+      if (intent) {
+        apply(intent.href);
+        const node = document.querySelector(intent.href);
+        const padding =
+          Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        const arrived = node && Math.abs(node.getBoundingClientRect().top - padding) < 8;
+        if (arrived || performance.now() > intent.until) navIntentRef.current = null;
+        return;
       }
-      const measurements = sections.map((section) => {
-        const rect = section.getBoundingClientRect();
-        return { section, top: rect.top, bottom: rect.bottom, height: rect.height };
-      });
-      const containing = measurements
-        .filter(({ top, bottom }) => top <= marker && bottom >= marker)
-        .sort((a, b) => a.height - b.height);
-      const selected =
-        containing[0] ??
-        measurements.reduce((nearest, current) => {
-          const currentDistance = Math.min(Math.abs(current.top - marker), Math.abs(current.bottom - marker));
-          const nearestDistance = Math.min(Math.abs(nearest.top - marker), Math.abs(nearest.bottom - marker));
-          return currentDistance < nearestDistance ? current : nearest;
-        });
-      setActiveLink(`#${selected.section.id}`);
+
+      // Forward changes happen exactly at the reading line, which is also the
+      // anchor landing point. A one-sided dead band only holds the current link
+      // through tiny backward scrolls, so hysteresis prevents flicker without
+      // delaying the next section's activation.
+      const line = readingLine();
+      if (productInViewRef.current) return;
+
+      const band = 28;
+      const base = sectionAt(line);
+      const lower = sectionAt(line + band);
+      const next =
+        base === activeRef.current
+          ? base
+          : lower === activeRef.current && base !== ''
+            ? activeRef.current
+            : base;
+      apply(next);
     };
-    const onScroll = () => {
+
+    const scheduleActiveLinkUpdate = () => {
       if (frame) return;
       frame = requestAnimationFrame(updateActiveLink);
     };
-    const cancelNavigationIntent = () => {
-      navigationIntentRef.current = null;
-    };
-    const cancelNavigationIntentFromKey = (event) => {
-      if (['ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', ' '].includes(event.key)) {
-        cancelNavigationIntent();
-      }
-    };
-    const onScrollEnd = () => {
-      cancelNavigationIntent();
-      onScroll();
+    scheduleActiveLinkUpdateRef.current = scheduleActiveLinkUpdate;
+
+    const connectObserver = () => {
+      observer?.disconnect();
+      const top = headerInset();
+      const bottom = Math.max(0, Math.round(window.innerHeight - readingLine() - 24));
+      observer = new IntersectionObserver(scheduleActiveLinkUpdate, {
+        rootMargin: `-${top}px 0px -${bottom}px 0px`,
+        threshold: [0, 0.15, 0.4, 0.7, 1],
+      });
+      observedSections.forEach((section) => observer.observe(section));
+      scheduleActiveLinkUpdate();
     };
 
-    updateActiveLink();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('scrollend', onScrollEnd);
-    window.addEventListener('resize', onScroll);
+    const observeSections = () => {
+      targets().forEach(({ node }) => {
+        if (observedSections.has(node)) return;
+        observedSections.add(node);
+        observer?.observe(node);
+      });
+      scheduleActiveLinkUpdate();
+    };
+
+    // Any direct manual input cancels a pending anchor navigation.
+    const cancelNavigationIntent = () => {
+      if (!navIntentRef.current) return;
+      navIntentRef.current = null;
+      scheduleActiveLinkUpdate();
+    };
+
+    connectObserver();
+    observeSections();
+    const mutationObserver = new MutationObserver(observeSections);
+    mutationObserver.observe(document.querySelector('main') ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+    window.addEventListener('resize', connectObserver);
+    window.addEventListener('scroll', scheduleActiveLinkUpdate, { passive: true });
     window.addEventListener('wheel', cancelNavigationIntent, { passive: true });
     window.addEventListener('touchstart', cancelNavigationIntent, { passive: true });
-    window.addEventListener('keydown', cancelNavigationIntentFromKey);
+    window.addEventListener('keydown', cancelNavigationIntent);
+
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('scrollend', onScrollEnd);
-      window.removeEventListener('resize', onScroll);
+      alive = false;
+      scheduleActiveLinkUpdateRef.current = null;
+      mutationObserver.disconnect();
+      observer?.disconnect();
+      window.removeEventListener('resize', connectObserver);
+      window.removeEventListener('scroll', scheduleActiveLinkUpdate);
       window.removeEventListener('wheel', cancelNavigationIntent);
       window.removeEventListener('touchstart', cancelNavigationIntent);
-      window.removeEventListener('keydown', cancelNavigationIntentFromKey);
+      window.removeEventListener('keydown', cancelNavigationIntent);
       cancelAnimationFrame(frame);
     };
   }, []);
 
+  useEffect(() => {
+    if (!productInView) scheduleActiveLinkUpdateRef.current?.();
+  }, [productInView]);
+
   useLayoutEffect(() => {
     const nav = navRef.current;
-    const link = linkRefs.current.get(activeLink);
+    const link = linkRefs.current.get(currentActiveLink);
     if (!nav || !link) return undefined;
 
     let mounted = true;
@@ -163,7 +239,7 @@ function SiteHeader() {
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateIndicator);
     };
-  }, [activeLink]);
+  }, [currentActiveLink]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -221,7 +297,7 @@ function SiteHeader() {
   useEffect(() => {
     if (!open) return undefined;
 
-    const media = window.matchMedia('(min-width: 901px)');
+    const media = window.matchMedia('(min-width: 1001px)');
     const onChange = () => {
       if (media.matches) setOpen(false);
     };
@@ -231,36 +307,55 @@ function SiteHeader() {
 
   const closeMenu = () => setOpen(false);
 
+  // Native hash navigation still does the smooth scrolling (scroll-behavior +
+  // scroll-padding-top). This only pins the active link until the scroll lands.
+  const handleNavClick = (href) => {
+    navIntentRef.current = { href, until: performance.now() + 1800 };
+    activeRef.current = href;
+    setActiveLink(href);
+  };
+
   return (
     <>
-      <SoapBubbleSurface
-        as="header"
-        interactive={false}
-        {...headerSoapBubbleConfig}
-        className="site-header"
-        data-scrolled={scrolled}
-        style={{ '--liquid-glass-tint': liquidGlassTint }}
-      >
-        <svg className="site-header__filters" aria-hidden="true">
+      <header className="site-header" data-scrolled={scrolled}>
+        {/* Real optical filters: they bend the backdrop image, not just blur it. */}
+        <svg className="site-header__filters" aria-hidden="true" focusable="false">
           <defs>
-            <filter id="lockin-liquid-refraction" x="-10%" y="-30%" width="120%" height="160%">
+            <filter
+              id="lockin-glass-refraction"
+              x="-12%"
+              y="-40%"
+              width="124%"
+              height="180%"
+              colorInterpolationFilters="sRGB"
+            >
               <feTurbulence
                 type="fractalNoise"
-                baseFrequency="0.012 0.022"
+                baseFrequency="0.0016 0.0048"
                 numOctaves="2"
-                seed="8"
-                result="glass-ripples"
+                seed="7"
+                result="warp"
               />
+              <feGaussianBlur in="warp" stdDeviation="0.7" result="softWarp" />
+              <feComponentTransfer in="softWarp" result="warpMap">
+                <feFuncR type="linear" slope="1.4" intercept="-0.2" />
+                <feFuncG type="linear" slope="1.4" intercept="-0.2" />
+              </feComponentTransfer>
               <feDisplacementMap
                 in="SourceGraphic"
-                in2="glass-ripples"
+                in2="warpMap"
                 scale={liquidGlassConfig.refractionStrength}
                 xChannelSelector="R"
                 yChannelSelector="G"
               />
             </filter>
+
           </defs>
         </svg>
+
+        {/* A restrained surface tint sits above the full-pane refraction. */}
+        <div className="site-header__glass" aria-hidden="true" />
+
         <div className="site-header__inner">
           <SiteBrand />
 
@@ -278,23 +373,18 @@ function SiteHeader() {
             <ul>
               {links.map((link) => (
                 <li key={link.href}>
-                  <SoapBubbleSurface
-                    as="a"
-                    interactive
+                  <a
                     className="site-nav__link"
                     ref={(node) => {
                       if (node) linkRefs.current.set(link.href, node);
                       else linkRefs.current.delete(link.href);
                     }}
                     href={link.href}
-                    aria-current={activeLink === link.href ? 'location' : undefined}
-                    onClick={() => {
-                      navigationIntentRef.current = link.href;
-                      setActiveLink(link.href);
-                    }}
+                    aria-current={currentActiveLink === link.href ? 'location' : undefined}
+                    onClick={() => handleNavClick(link.href)}
                   >
                     {link.label}
-                  </SoapBubbleSurface>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -302,13 +392,13 @@ function SiteHeader() {
 
           <div className="site-header__actions">
             {!mobileViewport && (
-              <SoapBubbleLink className="header-cta" href="#product">
+              <SiteActionButton className="header-cta" size="sm" href="#product">
                 See the app
                 <ArrowUpRight size={14} />
-              </SoapBubbleLink>
+              </SiteActionButton>
             )}
             {mobileViewport && (
-              <SoapBubbleButton
+              <button
                 ref={toggleRef}
                 type="button"
                 className="menu-toggle"
@@ -318,11 +408,11 @@ function SiteHeader() {
               >
                 <span>{open ? 'Close' : 'Menu'}</span>
                 {open ? <CloseIcon size={17} /> : <MenuIcon size={17} />}
-              </SoapBubbleButton>
+              </button>
             )}
           </div>
         </div>
-      </SoapBubbleSurface>
+      </header>
 
       <div
         ref={menuRef}
@@ -335,12 +425,19 @@ function SiteHeader() {
         inert={!open}
       >
         <div className="mobile-menu__inner container">
-          <p className="mobile-menu__label">Navigate</p>
+          <p className="mobile-menu__label">Menu</p>
           <nav aria-label="Mobile primary">
             <ul>
               {links.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} onClick={closeMenu}>
+                  <a
+                    href={link.href}
+                    aria-current={currentActiveLink === link.href ? 'location' : undefined}
+                    onClick={() => {
+                      closeMenu();
+                      handleNavClick(link.href);
+                    }}
+                  >
                     <span>{link.label}</span>
                     <ArrowUpRight size={20} />
                   </a>
@@ -349,11 +446,7 @@ function SiteHeader() {
             </ul>
           </nav>
           <div className="mobile-menu__foot">
-            <span className="mono-label">
-              <span className="dot" />
-              Android / screen time control
-            </span>
-            <p>Limits, focus sessions, and a partner for the exceptions.</p>
+            <span>Lockin for Android</span>
           </div>
         </div>
       </div>
