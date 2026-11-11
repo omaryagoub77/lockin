@@ -21,12 +21,14 @@
 }
 
 .hero__copy {
-  max-width: 720px;
+  max-width: 1200px;
   text-align: center;
   pointer-events: auto;
+  transform: translateY(-clamp(1rem, 3vh, 1.75rem));
 }
 
 .hero__title {
+  font-size: clamp(2.4rem, 7.5vw, 6.8rem);
   margin-top: clamp(1.4rem, 2.6vw, 2.1rem);
 }
 
@@ -49,10 +51,6 @@
 
 .hero__line:nth-child(2) > span {
   animation-delay: 300ms;
-}
-
-.hero__line:nth-child(3) > span {
-  animation-delay: 420ms;
 }
 
 .hero__accent {
@@ -138,7 +136,7 @@
   }
 
   .hero__title {
-    font-size: clamp(2.8rem, 11vw, 4.5rem);
+    font-size: clamp(1.75rem, 8vw, 3.5rem);
   }
 
   .hero__lede {

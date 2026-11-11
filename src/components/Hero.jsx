@@ -39,10 +39,7 @@ export default function Hero() {
             aria-label="Your goals need more than willpower."
           >
             <span className="hero__line">
-              <span>Your goals</span>
-            </span>
-            <span className="hero__line">
-              <span>need more</span>
+              <span>Your goals need more</span>
             </span>
             <span className="hero__line">
               <span className="hero__accent">than willpower.</span>

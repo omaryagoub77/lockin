@@ -151,9 +151,6 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
             <br />
             Five <span className="accent-text">screens.</span>
           </h2>
-          <p className="tour-intro__aside" data-reveal style={{ '--reveal-delay': '120ms' }}>
-            Dashboard, limits, focus, approvals, and history.
-          </p>
         </div>
       </div>
 
