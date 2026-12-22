@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from '../hooks/useMediaQuery.js';
 import './SideRays.css';
 
 const PIXEL_BUDGET = 2.4e6;
@@ -246,6 +247,7 @@ const SideRays = ({
     maxRatio: clamp(maxDevicePixelRatio, 0.5, 3)
   };
   const settingsRef = useRef(settings);
+  const reduced = useReducedMotion();
   settingsRef.current = settings;
 
   useEffect(() => {
@@ -268,13 +270,12 @@ const SideRays = ({
     const shader = gl ? link(gl) : null;
     if (!gl || !shader) return;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vao = gl.createVertexArray();
     const size = { width: 1, height: 1 };
     const pointer = { x: 0, y: 0, inside: false };
     const aim = { value: 0, velocity: 0 };
     const focus = { angle: 0, strength: 0 };
-    let time = Math.random() * 100;
+    let time = reduced ? 0 : Math.random() * 100;
     let reveal = settingsRef.current.intro && !reduced && generation === 0 ? 0 : 1;
     let raf = 0;
     let last = 0;
@@ -327,7 +328,7 @@ const SideRays = ({
       const s = settingsRef.current;
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05);
       last = Math.max(last, now);
-      time += dt * s.speed * (reduced ? 0.3 : 1);
+      if (!reduced) time += dt * s.speed;
       if (reveal < 1) reveal = Math.min(1, reveal + dt / 1.6);
 
       const tracking = s.followMouse && pointer.inside && !reduced;
@@ -387,6 +388,7 @@ const SideRays = ({
     };
 
     const onPointerMove = event => {
+      if (reduced || !visible || !pageVisible) return;
       const rect = container.getBoundingClientRect();
       pointer.x = event.clientX - rect.left;
       pointer.y = event.clientY - rect.top;
@@ -457,7 +459,7 @@ const SideRays = ({
         gl.deleteProgram(shader.program);
       }
     };
-  }, [generation]);
+  }, [generation, reduced]);
 
   return (
     <div ref={containerRef} className={`side-rays${className ? ` ${className}` : ''}`} style={style}>

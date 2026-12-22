@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useReducedMotion } from '../hooks/useMediaQuery.js';
 
 import './LaserFlow.css';
 
@@ -113,6 +114,10 @@ vec3 spill(float e, float fall, float strength, float front, float t, out vec3 g
   vec3 thread = WHITE * wall * bright + coreK * core * streak * bright;
   glow += fanK * 4.5 * profile * fade * streak * bright;
   glow += MIST * 0.7 * exp(-max(u - 1.0, 0.0) / 0.9) * smoothstep(0.7, 1.2, u) * fade * soft;
+  // Let a soft fan of reflected light travel beyond the bright edge streaks.
+  float fan = d / (24.0 + 0.64 * f);
+  float rays = noise(vec2(fan * 8.0, f / 95.0 - t * 0.55));
+  glow += BEAM * (0.08 + 0.15 * rays) * exp(-sq(fan)) * exp(-sq(f / 235.0)) * soft;
   glow += EMBER * 0.35 * exp(-sq((f - 165.0) / 22.0)) * exp(-d / 25.0) * bright;
   float lag = u * (6.0 + 0.28 * f) * 0.35;
   float reveal = 1.0 - smoothstep(front - 70.0, front + 8.0, f + lag);
@@ -475,6 +480,7 @@ export const LaserFlow = ({
     dpr
   };
   const settingsRef = useRef(settings);
+  const reduce = useReducedMotion();
   settingsRef.current = settings;
 
   useEffect(() => {
@@ -549,7 +555,6 @@ export const LaserFlow = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const state = {
       time: 0,
       introTime: settingsRef.current.intro && !reduce ? 0 : INTRO_END,
@@ -805,7 +810,7 @@ export const LaserFlow = ({
 
       render();
       const settling =
-        Math.abs(state.lens.strength - (s.mouseInteraction && state.pointer.inside ? 1 : 0)) > 0.002 ||
+        Math.abs(lens.strength - goal) > 0.002 ||
         Math.hypot(state.lens.vx, state.lens.vy) > 0.5;
       if (moving || introducing || settling) raf = requestAnimationFrame(frame);
       else last = 0;
@@ -816,6 +821,7 @@ export const LaserFlow = ({
     };
 
     const onPointerMove = event => {
+      if (reduce || !visible || !settingsRef.current.mouseInteraction) return;
       const rect = container.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
@@ -895,7 +901,7 @@ export const LaserFlow = ({
       if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
       else free();
     };
-  }, []);
+  }, [reduce]);
 
   useEffect(() => {
     wakeRef.current?.();

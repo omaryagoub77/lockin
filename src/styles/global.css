@@ -5,8 +5,8 @@
   --panel: #0d120e;
   --ink: #f5f8f4;
   --ink-soft: #cbd4cb;
-  --muted: #8e9a90;
-  --muted-dim: #6d7a70;
+  --muted: #a0ada3;
+  --muted-dim: #88978b;
   --line: rgba(226, 255, 232, 0.09);
   --line-strong: rgba(226, 255, 232, 0.18);
 
@@ -23,11 +23,15 @@
   --accent-soft: #cdf6d7;
   --accent-deep: #178a42;
   --on-accent: #05200d;
+  --action-fill: linear-gradient(145deg, #157938, #06642b);
+  --action-hover: linear-gradient(145deg, #16803b, #096e31);
 
   --container: 1280px;
   --gutter: clamp(20px, 4.4vw, 64px);
-  --section-y: clamp(96px, 11vw, 168px);
+  --section-y: clamp(72px, 9vw, 136px);
+  --section-gap: clamp(1.25rem, 2.2vw, 2rem);
   --header-h: 76px;
+  --edge-height: min(100px, 16svh);
 
   --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Geist', 'Segoe UI',
     'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -54,11 +58,11 @@ html {
   background: var(--bg-deep);
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + 24px);
+  scroll-padding-bottom: var(--edge-height);
 }
 
 body {
   margin: 0;
-  min-width: 300px;
   overflow-x: clip;
   background: var(--bg);
   color: var(--ink-soft);
@@ -105,14 +109,24 @@ h3 {
 
 h1 {
   font-size: clamp(3.5rem, 7.6vw, 7.6rem);
-  line-height: 0.98;
-  letter-spacing: -0.058em;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
 }
 
 h2 {
-  font-size: clamp(2.6rem, 5.4vw, 5rem);
-  line-height: 1.02;
-  letter-spacing: -0.05em;
+  font-size: clamp(2rem, 8.9vw, 2.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+
+@media (min-width: 768px) {
+  h2 {
+    font-size: clamp(2.6rem, 5.4vw, 4.75rem);
+  }
+}
+
+p {
+  text-wrap: pretty;
 }
 
 h3 {
@@ -316,20 +330,39 @@ ol {
 
 .js [data-reveal] {
   opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 800ms var(--ease-soft),
-    transform 900ms var(--ease-out);
-  transition-delay: var(--reveal-delay, 0ms);
+  --reveal-rise: clamp(48px, 8vh, 86px);
+  --reveal-scale: 0.96;
 }
 
 .js [data-reveal='fade'] {
-  transform: translateY(14px);
+  --reveal-rise: 32px;
+  --reveal-scale: 1;
 }
 
 .js [data-reveal].is-revealed {
   opacity: 1;
-  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal].is-revealed {
+    animation: section-rise 880ms var(--ease-out) var(--reveal-delay, 0ms) backwards;
+  }
+}
+
+@keyframes section-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-rise)) scale(var(--reveal-scale));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.js [data-reveal]:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 @keyframes rise-in {
@@ -344,7 +377,7 @@ ol {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -391,6 +424,9 @@ ol {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+    transition-property: none !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;

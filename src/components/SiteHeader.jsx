@@ -4,6 +4,7 @@ import SiteBrand from './SiteBrand.jsx';
 import { ArrowUpRight, CloseIcon, MenuIcon } from './icons.jsx';
 import SiteActionButton from './SiteActionButton.jsx';
 import { liquidGlassConfig } from '../config/liquidGlassConfig.js';
+import { useReducedMotion } from '../hooks/useMediaQuery.js';
 import './SiteHeader.css';
 
 const links = [
@@ -13,14 +14,111 @@ const links = [
   { href: '#how', label: 'How it works' },
 ];
 
+// Encode the normal of a rounded lens in the red and green displacement
+// channels. Only the sampling distance changes during scroll.
+function GlassRefraction() {
+  const mapRef = useRef(null);
+  const lensRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const { refractionStrength, scrollStrength } = liquidGlassConfig;
+
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+    const header = map.closest('header');
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+
+    const draw = () => {
+      const width = header.clientWidth;
+      const height = header.clientHeight;
+      if (!width || !height || (width === canvas.width && height === canvas.height)) return;
+      canvas.width = width;
+      canvas.height = height;
+      const pixels = context.createImageData(width, height);
+      const radius = height / 2;
+      for (let x = 0; x < width; x++) {
+        const dx = (x - Math.max(radius, Math.min(x, width - radius))) / radius;
+        const wave = Math.sin(x / 54);
+        for (let y = 0; y < height; y++) {
+          const dy = (y + 0.5 - radius) / radius;
+          const r2 = Math.min(1, dx * dx + dy * dy);
+          const bend = 0.34 + 0.64 * r2;
+          const i = (y * width + x) * 4;
+          pixels.data[i] = 128 - 127 * (dx * bend + 0.22 * dy * wave);
+          pixels.data[i + 1] = 128 - 127 * (dy * bend + 0.18 * (1 - r2) * wave);
+          pixels.data[i + 3] = 255;
+        }
+      }
+      context.putImageData(pixels, 0, 0);
+      map.setAttribute('href', canvas.toDataURL());
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const lens = lensRef.current;
+    lens.setAttribute('scale', refractionStrength);
+    if (reduceMotion) return;
+
+    let previousY = window.scrollY;
+    let boost = 0;
+    let frame = 0;
+    let last = 0;
+    const tick = now => {
+      const dt = Math.max(0, now - last);
+      last = now;
+      boost *= Math.exp(-dt / 180);
+      if (boost < 0.01) boost = 0;
+      lens.setAttribute('scale', refractionStrength + boost * (scrollStrength - refractionStrength));
+      frame = boost ? requestAnimationFrame(tick) : 0;
+    };
+    const bend = () => {
+      const distance = Math.abs(window.scrollY - previousY);
+      previousY = window.scrollY;
+      boost = Math.min(1, boost + distance / 120);
+      if (!frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    window.addEventListener('scroll', bend, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', bend);
+      cancelAnimationFrame(frame);
+    };
+  }, [reduceMotion, refractionStrength, scrollStrength]);
+
+  return (
+    <svg className="site-header__filters" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lockin-glass-refraction" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage ref={mapRef} preserveAspectRatio="none" result="lens" />
+          <feDisplacementMap
+            ref={lensRef}
+            in="SourceGraphic"
+            in2="lens"
+            scale={refractionStrength}
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
 function SiteHeader() {
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 0);
   const [open, setOpen] = useState(false);
   const [mobileViewport, setMobileViewport] = useState(
     () => window.matchMedia('(max-width: 1000px)').matches,
   );
   const [activeLink, setActiveLink] = useState('#top');
-  const [indicator, setIndicator] = useState({ x: 0, y: 0, width: 0, height: 0, ready: false });
+  const indicatorRef = useRef(null);
   const toggleRef = useRef(null);
   const menuRef = useRef(null);
   const navRef = useRef(null);
@@ -41,7 +139,7 @@ function SiteHeader() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setScrolled(window.scrollY > 18);
+        setScrolled(window.scrollY > 0);
       });
     };
     onScroll();
@@ -196,8 +294,9 @@ function SiteHeader() {
 
   useLayoutEffect(() => {
     const nav = navRef.current;
+    const indicator = indicatorRef.current;
     const link = linkRefs.current.get(activeLink);
-    if (!nav || !link) return undefined;
+    if (!nav || !indicator || !link) return undefined;
 
     let mounted = true;
     const updateIndicator = () => {
@@ -205,16 +304,18 @@ function SiteHeader() {
       const navRect = nav.getBoundingClientRect();
       const linkRect = link.getBoundingClientRect();
       if (!linkRect.width || !linkRect.height) {
-        setIndicator((current) => ({ ...current, width: 0, height: 0, ready: false }));
+        indicator.style.opacity = '0';
         return;
       }
-      setIndicator({
-        x: linkRect.left - navRect.left,
-        y: linkRect.top - navRect.top,
-        width: linkRect.width,
-        height: linkRect.height,
-        ready: true,
-      });
+      // DOMRects include CSS zoom. The indicator uses local CSS pixels.
+      const scale = navRect.width / parseFloat(getComputedStyle(nav).width) || 1;
+      const x = (linkRect.left - navRect.left) / scale;
+      const y = (linkRect.top - navRect.top) / scale;
+      // Apply the measurement before paint, including on a zoom change.
+      indicator.style.width = `${linkRect.width / scale}px`;
+      indicator.style.height = `${linkRect.height / scale}px`;
+      indicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      indicator.style.opacity = '1';
     };
 
     updateIndicator();
@@ -234,21 +335,15 @@ function SiteHeader() {
     };
   }, [activeLink]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return undefined;
 
     const bodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const focusFirstLink = () => {
-      const link = menuRef.current?.querySelector('a[href]');
-      if (!link) return;
-      link.focus({ preventScroll: true });
-      if (document.activeElement !== link) {
-        window.setTimeout(() => link.focus({ preventScroll: true }), 140);
-      }
-    };
-    const focusTimer = window.setTimeout(focusFirstLink, 120);
+    const menu = menuRef.current;
+    menu.scrollTop = 0;
+    menu.querySelector('a[href]')?.focus({ preventScroll: true });
 
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -260,6 +355,7 @@ function SiteHeader() {
       if (event.key !== 'Tab') return;
 
       const candidates = [
+        toggleRef.current?.closest('header')?.querySelector('.site-brand'),
         toggleRef.current,
         ...(menuRef.current?.querySelectorAll('a[href], button:not([disabled])') ?? []),
       ].filter((node) => node && node.offsetParent !== null);
@@ -282,7 +378,6 @@ function SiteHeader() {
     return () => {
       document.body.style.overflow = bodyOverflow;
       document.removeEventListener('keydown', onKeyDown);
-      window.clearTimeout(focusTimer);
       toggleRef.current?.focus({ preventScroll: true });
     };
   }, [open]);
@@ -309,60 +404,23 @@ function SiteHeader() {
   };
 
   return (
-    <>
+    <div
+      role={open ? 'dialog' : undefined}
+      aria-modal={open || undefined}
+      aria-label={open ? 'Site menu' : undefined}
+    >
       <header className="site-header" data-scrolled={scrolled}>
         {/* Real optical filters: they bend the backdrop image, not just blur it. */}
-        <svg className="site-header__filters" aria-hidden="true" focusable="false">
-          <defs>
-            <filter
-              id="lockin-glass-refraction"
-              x="-12%"
-              y="-40%"
-              width="124%"
-              height="180%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.0016 0.0048"
-                numOctaves="2"
-                seed="7"
-                result="warp"
-              />
-              <feGaussianBlur in="warp" stdDeviation="0.7" result="softWarp" />
-              <feComponentTransfer in="softWarp" result="warpMap">
-                <feFuncR type="linear" slope="1.4" intercept="-0.2" />
-                <feFuncG type="linear" slope="1.4" intercept="-0.2" />
-              </feComponentTransfer>
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="warpMap"
-                scale={liquidGlassConfig.refractionStrength}
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-
-          </defs>
-        </svg>
+        <GlassRefraction />
 
         {/* A restrained surface tint sits above the full-pane refraction. */}
         <div className="site-header__glass" aria-hidden="true" />
 
         <div className="site-header__inner">
-          <SiteBrand />
+          <SiteBrand onClick={closeMenu} />
 
           <nav ref={navRef} className="site-nav" aria-label="Primary">
-            <span
-              className="site-nav__indicator"
-              aria-hidden="true"
-              style={{
-                width: `${indicator.width}px`,
-                height: `${indicator.height}px`,
-                transform: `translate3d(${indicator.x}px, ${indicator.y}px, 0)`,
-                opacity: indicator.ready ? 1 : 0,
-              }}
-            />
+            <span ref={indicatorRef} className="site-nav__indicator" aria-hidden="true" />
             <ul>
               {links.map((link) => (
                 <li key={link.href}>
@@ -411,9 +469,6 @@ function SiteHeader() {
         ref={menuRef}
         id="mobile-menu"
         className={`mobile-menu${open ? ' is-open' : ''}`}
-        role="dialog"
-        aria-modal={open ? 'true' : undefined}
-        aria-label="Site menu"
         aria-hidden={!open}
         inert={!open}
       >
@@ -446,7 +501,7 @@ function SiteHeader() {
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

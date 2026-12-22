@@ -1,3 +1,4 @@
+import { ArrowUpRight } from './icons.jsx';
 import './Principles.css';
 
 const principles = [
@@ -68,7 +69,7 @@ export default function Principles() {
 
             <ol className="principles__list">
               {principles.map((item, index) => (
-                <li key={item.title} data-reveal style={{ '--reveal-delay': `${index * 90}ms` }}>
+                <li key={item.title} data-reveal style={{ '--reveal-delay': `${index * 80}ms` }}>
                   <span className="principles__index">{String(index + 1).padStart(2, '0')}</span>
                   <div>
                     <h3>{item.title}</h3>
@@ -122,7 +123,7 @@ export default function Principles() {
             </p>
             <ul className="partner-value__reasons">
               {partnerReasons.map((reason, index) => (
-                <li key={reason} data-reveal style={{ '--reveal-delay': `${index * 90}ms` }}>
+                <li key={reason} data-reveal style={{ '--reveal-delay': `${index * 80}ms` }}>
                   <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                   <p>{reason}</p>
                 </li>
@@ -138,7 +139,7 @@ export default function Principles() {
             <p className="partner-card__label">15 more minutes on Instagram</p>
             <div className="partner-card__request">
               <span className="partner-card__icon" aria-hidden="true">
-                ↙
+                <ArrowUpRight size={18} />
               </span>
               <div>
                 <span className="partner-card__request-title">Instagram</span>

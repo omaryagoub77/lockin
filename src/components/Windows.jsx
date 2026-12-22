@@ -20,17 +20,17 @@ export default function Windows() {
           </p>
           {windowsInstaller ? (
             <>
-              <WindowsAction size="lg" />
-              <p className="windows__status">
-                Windows may warn you or block installation because the publisher is unverified.
+              <WindowsAction size="lg" warningId="windows-status" />
+              <p className="windows__status" id="windows-status">
+                {windowsInstaller.warning}
               </p>
             </>
           ) : (
             <p className="windows__status">The Windows installer isn’t available yet.</p>
           )}
         </div>
-        <div className="windows__setup" data-reveal>
-          <div>
+        <div className="windows__setup">
+          <div data-reveal>
             <h3>Choose what to track</h3>
             <p>
               Turn on foreground tracking and keep Lockin running, optionally in the system tray.
@@ -38,14 +38,14 @@ export default function Windows() {
               restricted windows and leaves the apps running.
             </p>
           </div>
-          <div>
+          <div data-reveal>
             <h3>Connect your browser</h3>
             <p>
               Set up the add-on in each browser profile. Give it permission for each site
               you want to time. Shared allowances apply on this PC.
             </p>
           </div>
-          <div>
+          <div data-reveal>
             <h3>Review your week</h3>
             <p>
               Compare your daily goal with usage statistics and weekly progress. Check

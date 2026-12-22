@@ -21,13 +21,14 @@
 .principles__intro h2,
 .partner-value__copy h2 {
   max-width: 11ch;
-  margin-top: clamp(1.5rem, 2.8vw, 2.3rem);
+  margin-top: var(--section-gap);
 }
 
 .principles__lede,
 .partner-value__lede {
+  --reveal-delay: 110ms;
   max-width: 34ch;
-  margin-top: 1.6rem;
+  margin-top: 1.25rem;
   color: var(--ink-soft);
   font-size: clamp(1.05rem, 1.3vw, 1.2rem);
   line-height: 1.55;
@@ -47,7 +48,7 @@
 }
 
 .principles__index {
-  padding-top: 0.45rem;
+  padding-top: 0.2rem;
   color: var(--accent);
   font-size: 0.84rem;
   font-weight: 600;
@@ -56,11 +57,6 @@
 
 .principles__list h3 {
   font-size: clamp(1.3rem, 1.8vw, 1.75rem);
-  transition: color 300ms var(--ease-soft);
-}
-
-.principles__list li:hover h3 {
-  color: var(--accent-soft);
 }
 
 .principles__list p {
@@ -72,6 +68,11 @@
 }
 
 .principles summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  list-style: none;
   width: fit-content;
   padding-block: 0.7rem;
   color: var(--accent-soft);
@@ -80,7 +81,29 @@
   font-weight: 550;
 }
 
-.principles summary::marker {
+.principles summary::-webkit-details-marker {
+  display: none;
+}
+
+.principles summary::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.12rem;
+  flex: none;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(-45deg);
+  color: var(--accent);
+  transition: transform 180ms var(--ease-out);
+}
+
+.principles details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.principles summary:is(:hover, :focus-visible),
+.principles details[open] > summary {
   color: var(--accent);
 }
 
@@ -106,6 +129,7 @@
 }
 
 .partner-value {
+  container-type: inline-size;
   overflow: hidden;
   background:
     radial-gradient(44rem 36rem at 90% 50%, rgba(37, 117, 61, 0.13), transparent 72%),
@@ -158,6 +182,7 @@
 }
 
 .partner-card {
+  --reveal-delay: 140ms;
   position: relative;
   overflow: hidden;
   padding: clamp(1.3rem, 3vw, 2.2rem);
@@ -200,6 +225,7 @@
 }
 
 .partner-card__label {
+  text-wrap: balance;
   max-width: 20ch;
   margin-top: clamp(2.2rem, 5vw, 4rem);
   color: var(--ink);
@@ -235,7 +261,10 @@
   border-radius: 12px;
   background: rgba(123, 237, 152, 0.1);
   color: var(--accent);
-  font-size: 1.1rem;
+}
+
+.partner-card__icon svg {
+  transform: rotate(180deg);
 }
 
 .partner-card__request > div,
@@ -286,6 +315,7 @@
 }
 
 .partner-card__note {
+  text-wrap: balance;
   margin-top: 1.2rem;
   color: var(--muted);
   font-size: 0.82rem;
@@ -305,7 +335,9 @@
   .principles__intro h2 {
     max-width: 15ch;
   }
+}
 
+@container (max-width: 980px) {
   .partner-value__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 3.5rem;
@@ -317,6 +349,28 @@
 }
 
 @media (max-width: 560px) {
+  .principles__list li,
+  .partner-value__reasons li {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .principles__grid {
+    gap: 2.5rem;
+  }
+
+  .partner-value__reasons {
+    margin-top: 1rem;
+  }
+
+  .partner-value__reasons li {
+    padding-block: 0.8rem;
+  }
+
+  .partner-card__request {
+    flex-wrap: wrap;
+  }
+
   .partner-card__icon {
     display: none;
   }

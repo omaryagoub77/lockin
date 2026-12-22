@@ -1,4 +1,5 @@
 .windows {
+  overflow: clip;
   padding-block: clamp(4rem, 7.5vw, 7rem);
   border-bottom: 1px solid var(--line);
   background: radial-gradient(ellipse at 8% 0%, rgba(42, 122, 68, 0.14), transparent 65%), var(--bg-deep);
@@ -17,8 +18,8 @@
 
 .windows h2 {
   max-width: 16ch;
-  margin-block: 1.35rem;
-  font-size: clamp(2.35rem, 4.4vw, 4.2rem);
+  margin-block: var(--section-gap) 1.35rem;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
 }
 
 .windows__example {
@@ -35,9 +36,18 @@
 }
 
 .windows__setup > div + div {
+  --reveal-delay: 160ms;
   margin-top: 1.25rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line-strong);
+}
+
+.windows__setup > div:first-child {
+  --reveal-delay: 80ms;
+}
+
+.windows__setup > div:last-child {
+  --reveal-delay: 240ms;
 }
 
 .windows__setup h3 {
@@ -51,8 +61,24 @@
 }
 
 @media (max-width: 860px) {
+  .windows h2 {
+    font-size: clamp(2rem, 8.9vw, 2.6rem);
+  }
+
   .windows__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.25rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .windows .platforms__option {
+    margin-inline: auto;
+  }
+
+  .windows__status {
+    margin-inline: auto;
+    text-align: center;
+    text-wrap: balance;
   }
 }

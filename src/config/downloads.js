@@ -11,6 +11,7 @@ export const windowsInstaller = __WINDOWS_FILE__
       href: import.meta.env.BASE_URL + 'downloads/' + __WINDOWS_FILE__,
       download: __WINDOWS_FILE__,
       description: 'Unsigned preview · x64 · 0.12.2',
+      warning: 'Windows may warn you or block installation because the publisher is unverified.',
     }
   : null;
 

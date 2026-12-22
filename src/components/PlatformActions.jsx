@@ -12,8 +12,9 @@ export function WindowsIcon({ size = 16 }) {
   );
 }
 
-export function WindowsAction({ size }) {
+export function WindowsAction({ size, warningId, showWarning = false }) {
   const noteId = useId();
+  const warning = showWarning && windowsInstaller?.warning;
 
   return (
     <div className="platforms__option">
@@ -22,7 +23,7 @@ export function WindowsAction({ size }) {
         size={size}
         href={windowsInstaller?.href ?? '#windows'}
         download={windowsInstaller?.download}
-        aria-describedby={noteId}
+        aria-describedby={warningId ? `${noteId} ${warningId}` : noteId}
       >
         <WindowsIcon />
         {windowsInstaller ? 'Download for Windows' : 'Explore Windows'}
@@ -30,6 +31,7 @@ export function WindowsAction({ size }) {
       <p id={noteId} className="platforms__notice">
         {windowsInstaller?.description ?? 'Windows preview'}
       </p>
+      {warning && <p className="platforms__compatibility" id={warningId}>{warning}</p>}
     </div>
   );
 }
@@ -45,22 +47,26 @@ export default function PlatformActions({ hero = false }) {
           <SiteActionButton
             href={android.href}
             download={android.download}
-            aria-describedby={noteId}
+            aria-describedby={`${noteId} android-compatibility`}
             size={size}
           >
             <DownloadIcon size={17} />
             Download for Android
           </SiteActionButton>
           <p id={noteId}>{android.description}</p>
+          {!hero && (
+            <p id="android-compatibility" className="platforms__compatibility">
+              The signing key changed. Android can’t install this debug build over the previous
+              download. Uninstalling can erase local data.
+            </p>
+          )}
         </div>
-        <WindowsAction size={size} />
+        <WindowsAction
+          size={size}
+          warningId={windowsInstaller ? 'windows-compatibility' : undefined}
+          showWarning={!hero}
+        />
       </div>
-      {!hero && (
-        <p className="platforms__compatibility">
-          The Android debug build uses a different signing key from the previous download.
-          Android can’t install it over that version. Uninstalling can erase local data.
-        </p>
-      )}
     </div>
   );
 }

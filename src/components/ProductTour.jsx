@@ -53,9 +53,9 @@ const steps = [
 
 const laserFlowConfig = {
   color: '#5bff89',
-  intensity: 1.2,
+  intensity: 0.92,
   beamWidth: 1,
-  flare: 1.1,
+  flare: 0.88,
   spread: 0.9,
   spill: 0.7,
   fog: 0.12,
@@ -88,13 +88,15 @@ function ProductTour({ activeStep, onActiveStepChange }) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const viewportLine = window.innerHeight * 0.48;
+      // Keep the reading line alongside the lowered phone on tall screens.
+      const viewportLine = compact ? window.innerHeight * 0.48 : Math.min(window.innerHeight * 0.54, 660);
       let bestIndex = activeRef.current;
       let bestDistance = Number.POSITIVE_INFINITY;
 
       nodes.forEach((node, index) => {
         const rect = node.getBoundingClientRect();
-        if (rect.bottom < 80 || rect.top > window.innerHeight - 80) return;
+        // Skip jumps past the tour without mounting an offscreen mobile laser.
+        if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
         const center = rect.top + rect.height / 2;
         const distance = Math.abs(center - viewportLine);
         if (distance < bestDistance) {
@@ -123,7 +125,7 @@ function ProductTour({ activeStep, onActiveStepChange }) {
       window.removeEventListener('resize', onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [onActiveStepChange]);
+  }, [compact, onActiveStepChange]);
 
   return (
     <section className="section tour" id="product" aria-labelledby="tour-title">
@@ -182,14 +184,11 @@ function ProductTour({ activeStep, onActiveStepChange }) {
               }}
               aria-labelledby={`${step.id}-title`}
             >
-              <div className="tour-step__meta">
-                <span className="tour-step__index">
-                  {String(index + 1).padStart(2, '0')} · {step.label}
-                </span>
-              </div>
-
               <div className="tour-step__body">
-                <div className="tour-step__copy">
+                <div className="tour-step__copy" data-reveal>
+                  <span className="tour-step__index">
+                    {String(index + 1).padStart(2, '0')} · {step.label}
+                  </span>
                   <h3 id={`${step.id}-title`}>{step.title}</h3>
                   <p>{step.copy}</p>
                 </div>

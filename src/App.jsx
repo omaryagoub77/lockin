@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import SiteHeader from './components/SiteHeader.jsx';
 import Hero from './components/Hero.jsx';
+import useMediaQuery, { useReducedMotion } from './hooks/useMediaQuery.js';
 import './App.css';
 
 const ProductTour = lazy(() => import('./components/ProductTour.jsx'));
@@ -9,7 +10,28 @@ const Principles = lazy(() => import('./components/Principles.jsx'));
 const SiteFooter = lazy(() => import('./components/SiteFooter.jsx'));
 const GlowCursor = lazy(() => import('./components/GlowCursor.jsx'));
 
+function BottomBlur() {
+  return (
+    <div className="bottom-blur" aria-hidden="true">
+      <svg width="0" height="0" focusable="false">
+        <defs>
+          <filter id="edge-spread" colorInterpolationFilters="sRGB">
+            <feGaussianBlur stdDeviation="15 8" edgeMode="duplicate" />
+          </filter>
+        </defs>
+      </svg>
+      <span />
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
 export default function App() {
+  const reduceMotion = useReducedMotion();
+  const hasCursor = useMediaQuery('(hover: hover) and (pointer: fine) and (min-width: 1001px)');
   const [cursorReady, setCursorReady] = useState(false);
   const [productActiveStep, setProductActiveStep] = useState('dashboard');
 
@@ -39,18 +61,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const canObserve = !reduceMotion && 'IntersectionObserver' in window;
     const observer = canObserve
       ? new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              entry.target.classList.add('is-revealed');
-              observer.unobserve(entry.target);
+              const { target, boundingClientRect, intersectionRatio } = entry;
+              if (intersectionRatio >= 0.12 || (entry.isIntersecting && boundingClientRect.height > window.innerHeight)) {
+                target.classList.add('is-revealed');
+              } else if (boundingClientRect.top >= window.innerHeight && target.classList.contains('is-revealed')) {
+                // The entrance itself can move a newly visible heading below
+                // the fold. Don't restart it on its own intersection event.
+                const entering = target.getAnimations().some(animation => animation.animationName === 'section-rise');
+                if (!entering) target.classList.remove('is-revealed');
+              }
             });
           },
-          { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+          { threshold: [0, 0.12] },
         )
       : null;
     const observeReveals = (root) => {
@@ -64,7 +91,7 @@ export default function App() {
         else node.classList.add('is-revealed');
       });
     };
-    const content = document.querySelector('main') ?? document.body;
+    const content = document.getElementById('root');
     observeReveals(content);
     const mutationObserver = new MutationObserver((records) => {
       records.forEach((record) => record.addedNodes.forEach(observeReveals));
@@ -75,7 +102,7 @@ export default function App() {
       mutationObserver.disconnect();
       observer?.disconnect();
     };
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <>
@@ -83,14 +110,17 @@ export default function App() {
         Skip to content
       </a>
       {/* Decorative full-page cursor glow. Fixed, non-interactive, no layout impact. */}
-      {cursorReady && (
+      {cursorReady && hasCursor && !reduceMotion && (
         <Suspense fallback={null}>
           <GlowCursor
-            color="#10b930"
-            intensity={1.3}
-            trailWidth={3}
-            linger={1.4}
-            glow={1.2}
+            color="#10ff30"
+            secondaryColor="#05f64d"
+            intensity={1.7}
+            trailWidth={4}
+            linger={1.6}
+            glow={1.8}
+            hotspot={1.6}
+            followSpeed={0.2}
             clickBurst
             theme="dark"
             maxDevicePixelRatio={1.5}
@@ -98,7 +128,8 @@ export default function App() {
             style={{
               position: 'fixed',
               inset: 0,
-              zIndex: 85,
+              zIndex: 82,
+              opacity: 0.84,
               width: '100vw',
               height: '100dvh',
               pointerEvents: 'none',
@@ -121,6 +152,7 @@ export default function App() {
       <Suspense fallback={null}>
         <SiteFooter />
       </Suspense>
+      <BottomBlur />
     </>
   );
 }

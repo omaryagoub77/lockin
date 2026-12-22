@@ -8,11 +8,13 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container site-footer__cta" id="download">
-        <h2>Take back your time.</h2>
-        <PlatformActions />
+        <h2 data-reveal>Take back your time.</h2>
+        <div className="site-footer__downloads" data-reveal>
+          <PlatformActions />
+        </div>
       </div>
 
-      <div className="container site-footer__top">
+      <div className="container site-footer__top" data-reveal>
         <div className="site-footer__brand">
           <a href="#top" aria-label="Lockin — back to top">
             <BrandLogo />

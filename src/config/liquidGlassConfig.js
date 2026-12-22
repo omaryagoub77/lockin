@@ -8,5 +8,6 @@
  * visible without a frosted surface or bright outline.
  */
 export const liquidGlassConfig = Object.freeze({
-  refractionStrength: 12,
+  refractionStrength: 28,
+  scrollStrength: 52,
 });

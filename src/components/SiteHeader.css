@@ -5,16 +5,16 @@
    * NOTE: no `isolation` / `contain: paint` here — either one creates a
    * backdrop root and would stop backdrop-filter from seeing the page behind.
    */
-  --glass-tint: rgba(12, 72, 30, 0.2);
+  --glass-tint: transparent;
+  --glass-opacity: 0;
   position: fixed;
   z-index: 100;
   top: 14px;
   left: 50%;
   width: min(calc(100% - 40px), 930px);
-  border: 1px solid rgba(226, 255, 232, 0.13);
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--glass-tint);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
   transform: translateX(-50%);
   transition:
     background-color 420ms var(--ease-soft),
@@ -29,11 +29,13 @@
   inset: 0;
   border-radius: inherit;
   content: '';
+  opacity: var(--glass-opacity);
+  transition: opacity 420ms var(--ease-soft);
   pointer-events: none;
 }
 
 /* Refraction spans the pane instead of collecting around the rim. */
-.site-header::before {
+.site-header[data-scrolled='true']::before {
   z-index: 0;
   -webkit-backdrop-filter: blur(1.5px) saturate(104%);
   backdrop-filter: blur(1.5px) saturate(104%);
@@ -60,19 +62,21 @@
 
 /* Where SVG filters in backdrop-filter are supported, light actually bends. */
 @supports (backdrop-filter: url('#lockin-glass-refraction')) or (-webkit-backdrop-filter: url('#lockin-glass-refraction')) {
-  .site-header::before {
-    -webkit-backdrop-filter: url('#lockin-glass-refraction') blur(1.5px) saturate(104%);
-    backdrop-filter: url('#lockin-glass-refraction') blur(1.5px) saturate(104%);
+  .site-header[data-scrolled='true']::before {
+    -webkit-backdrop-filter: url('#lockin-glass-refraction') blur(1px) saturate(118%);
+    backdrop-filter: url('#lockin-glass-refraction') blur(1px) saturate(118%);
   }
 }
 
 .site-header[data-scrolled='true'] {
-  --glass-tint: rgba(12, 72, 30, 0.3);
+  --glass-tint: rgba(6, 29, 13, 0.6);
+  --glass-opacity: 1;
   border-color: rgba(226, 255, 232, 0.15);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
 }
 
 .site-header__inner {
+  container-type: inline-size;
   position: relative;
   z-index: 3;
   display: flex;
@@ -87,7 +91,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.9rem;
+  gap: 1.1rem;
   min-height: 44px;
   border-radius: 10px;
 }
@@ -106,15 +110,16 @@
 .site-brand .focus-container {
   flex-wrap: nowrap;
   justify-content: flex-start;
-  gap: 0.35em;
+  gap: 0.92em;
+  padding-right: 10px;
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .site-brand .focus-word {
-  font-size: 0.92rem;
+  font-size: inherit;
   font-weight: 600;
   line-height: 1;
   cursor: inherit;
@@ -141,10 +146,9 @@
   top: 0;
   left: 0;
   background: transparent;
-  will-change: transform, width, opacity;
   transition:
-    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms var(--ease-out),
+    width 240ms var(--ease-out),
     opacity 180ms ease-out;
   pointer-events: none;
 }
@@ -172,19 +176,7 @@
   height: 5px;
   background: linear-gradient(90deg, #35f765, #c0ffc9 48%, #35f765);
   filter: blur(4px);
-  opacity: 0.8;
-  animation: nav-flame-glow 760ms ease-in-out infinite alternate;
-}
-
-@keyframes nav-flame-glow {
-  from {
-    filter: blur(4px) brightness(0.85);
-    opacity: 0.62;
-  }
-  to {
-    filter: blur(4px) brightness(1.35);
-    opacity: 0.95;
-  }
+  opacity: 0.58;
 }
 
 .site-nav a {
@@ -192,11 +184,11 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0.55rem 0.58rem;
+  min-height: 42px;
+  padding: 0.55rem 0.85rem;
   border-radius: 999px;
-  color: #ffffff;
-  font-size: 0.8rem;
+  color: #d6e2d8;
+  font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: -0.005em;
   transition: color 250ms var(--ease-soft);
@@ -207,11 +199,18 @@
 }
 
 .site-nav a:hover {
-  color: #ffffff;
+  color: var(--accent);
 }
 
 .site-nav a.site-nav__link {
   background: transparent;
+}
+
+@container (max-width: 680px) {
+  .site-nav a {
+    padding-inline: 0.45rem;
+    font-size: 0.8rem;
+  }
 }
 
 .site-header__actions {
@@ -249,8 +248,10 @@
 }
 
 .menu-toggle {
+  min-height: 44px;
+  min-width: 6.2rem;
   border-color: rgba(130, 255, 156, 0.48);
-  background: linear-gradient(145deg, #239d42 0%, #08752b 100%);
+  background: var(--action-fill);
   color: #f5f5f5;
   box-shadow:
     0 8px 24px rgba(16, 185, 48, 0.2),
@@ -270,7 +271,47 @@
 
 .menu-toggle:hover {
   border-color: rgba(160, 255, 177, 0.68);
-  background: linear-gradient(145deg, #2caf4e 0%, #0b8131 100%);
+  background: var(--action-hover);
+}
+
+/* Keep the outline and label in place while the gradient and shine fade in. */
+.site-header .site-header__actions :is(.header-cta, .menu-toggle),
+.site-header .site-header__actions :is(.header-cta, .menu-toggle):hover {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  transition:
+    border-color 250ms var(--ease-soft),
+    box-shadow 420ms var(--ease-soft),
+    transform 250ms var(--ease-out);
+}
+
+.site-header[data-scrolled='false'] .site-header__actions :is(.header-cta, .menu-toggle) {
+  border-color: rgba(182, 255, 199, 0.72);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-header__actions :is(.header-cta, .menu-toggle)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--action-fill);
+  content: '';
+}
+
+.site-header__actions :is(.header-cta, .menu-toggle)::before,
+.site-header__actions .specular-button__light {
+  opacity: var(--glass-opacity);
+  transition: opacity 420ms var(--ease-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-header__actions :is(.header-cta, .menu-toggle):hover::before {
+    background: var(--action-hover);
+  }
 }
 
 .header-cta:active,
@@ -295,7 +336,6 @@
   inset: 0;
   height: 100dvh;
   padding-top: calc(var(--header-h) + 24px);
-  visibility: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   background:
@@ -304,12 +344,17 @@
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
   opacity: 0;
-  transition: opacity 320ms var(--ease-soft), visibility 320ms;
+  transition: opacity 180ms var(--ease-soft);
 }
 
 .mobile-menu.is-open {
-  visibility: visible;
   opacity: 1;
+}
+
+.mobile-menu[inert] {
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 180ms var(--ease-soft), visibility 0s linear 180ms;
 }
 
 .mobile-menu__inner {
@@ -347,25 +392,24 @@
   font-family: var(--font-display);
   font-size: clamp(2rem, 8.4vw, 2.8rem);
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   line-height: 1;
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(8px);
   transition:
-    opacity 480ms var(--ease-out),
-    transform 480ms var(--ease-out),
+    opacity 200ms var(--ease-out),
+    transform 240ms var(--ease-out),
     color 250ms var(--ease-soft);
 }
 
 .mobile-menu.is-open nav a {
   opacity: 1;
   transform: none;
-  transition-delay: 70ms;
 }
 
 .mobile-menu nav a:hover,
 .mobile-menu nav a:focus-visible {
-  color: #ffffff;
+  color: var(--accent-soft);
 }
 
 .mobile-menu nav a:focus-visible {
@@ -390,6 +434,10 @@
   padding-top: 2.5rem;
   color: var(--muted);
   font-size: 0.86rem;
+}
+
+.mobile-menu__foot a {
+  min-height: 44px;
 }
 
 .mobile-menu .container {

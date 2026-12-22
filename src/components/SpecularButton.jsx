@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useReducedMotion } from '../hooks/useMediaQuery.js';
 
 import './SpecularButton.css';
 
@@ -196,6 +197,7 @@ const SpecularButton = ({
   ...rest
 }) => {
   const buttonRef = useRef(null);
+  const reduce = useReducedMotion();
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
   const settings = {
@@ -242,7 +244,6 @@ const SpecularButton = ({
     gl.bindVertexArray(null);
 
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const colors = new Map();
     const view = { width: 1, height: 1, ratio: 1 };
     const pointer = { x: 0, y: 0, known: false };
@@ -328,7 +329,7 @@ const SpecularButton = ({
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       const target = aim(s);
-      const spinning = s.autoAnimate && !reduce;
+      const spinning = s.autoAnimate;
       const steering = !!target && target.near > 0;
       if (!state.ready) {
         state.spot = restSpot(s);
@@ -424,7 +425,7 @@ const SpecularButton = ({
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
     };
-  }, []);
+  }, [reduce]);
 
   useEffect(() => {
     wakeRef.current?.();
@@ -453,7 +454,7 @@ const SpecularButton = ({
       }}
       {...rest}
     >
-      <canvas ref={canvasRef} className="specular-button__light" aria-hidden="true" />
+      {!reduce && <canvas ref={canvasRef} className="specular-button__light" aria-hidden="true" />}
       <span className="specular-button__label">{children}</span>
     </Component>
   );

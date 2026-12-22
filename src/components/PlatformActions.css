@@ -5,7 +5,7 @@
 
 .hero .platforms {
   margin-top: clamp(1.7rem, 3vw, 2.5rem);
-  animation: fade-up 900ms var(--ease-out) 680ms both;
+  animation: fade-up 500ms var(--ease-out) 210ms both;
 }
 
 .platforms__actions {
@@ -26,6 +26,8 @@
   padding-inline: 1.1rem;
   font-size: 0.94rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
 .hero .platforms .site-action-button {
@@ -33,9 +35,13 @@
 }
 
 .platforms .platforms__windows,
-.platforms .platforms__windows:hover {
+.platforms .platforms__windows:focus-visible {
   background: rgba(7, 10, 8, 0.55);
   box-shadow: none;
+}
+
+.platforms .platforms__windows:hover {
+  background: #0c2113;
 }
 
 .site-footer .platforms {
@@ -49,17 +55,16 @@
   text-wrap: balance;
 }
 
-.platforms__option .platforms__notice {
-  color: var(--accent-soft);
-  font-weight: 500;
-}
-
 .platforms .platforms__compatibility {
-  margin: 1rem auto 0;
+  margin: 0.75rem auto 0;
   font-size: 0.84rem;
   text-wrap: balance;
-  max-width: 54ch;
   color: var(--ink-soft);
+}
+
+.hero :is(.platforms, .hero__explore):focus-within {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 @media (max-width: 560px) {

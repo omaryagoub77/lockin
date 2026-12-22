@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
+import { useReducedMotion } from '../hooks/useMediaQuery.js';
 import './TrueFocus.css';
 
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -150,16 +151,16 @@ const TrueFocus = ({
             }}
             className={`focus-word ${manualMode ? 'manual' : ''} ${isActive && !manualMode ? 'active' : ''}`}
             style={{
-              filter: `blur(${isActive ? 0 : blurAmount}px)`,
+              filter: `blur(${isActive || reduceMotion ? 0 : blurAmount}px)`,
               opacity: isActive ? 1 : unfocusedOpacity,
               transform: focusScale !== 1 ? `scale(${isActive ? focusScale : 1})` : undefined,
-              transition: `filter ${duration}s ease, opacity ${duration}s ease, transform ${duration}s ${spring ? SPRING_CSS : SMOOTH_CSS}`
+              transition: `filter ${duration}s ${SMOOTH_CSS}, opacity ${duration}s ease, transform ${duration}s ${spring ? SPRING_CSS : SMOOTH_CSS}`
             }}
             onMouseEnter={() => {
               if (manualMode) setCurrentIndex(index);
             }}
           >
-            {word}
+            {word}{index < words.length - 1 ? ' ' : ''}
           </span>
         );
       })}

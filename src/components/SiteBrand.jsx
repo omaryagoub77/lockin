@@ -1,9 +1,9 @@
 import logoMark from '../assets/brand/lockin-mark.png';
 import TrueFocus from './TrueFocus.jsx';
 
-export default function SiteBrand() {
+export default function SiteBrand({ onClick }) {
   return (
-    <a className="site-brand" href="#top" aria-label="Lockin — back to top">
+    <a className="site-brand" href="#top" aria-label="True Focus — back to top" onClick={onClick}>
       <img className="site-brand__logo" src={logoMark} alt="" width="136" height="200" />
       <TrueFocus
         sentence="True Focus"
