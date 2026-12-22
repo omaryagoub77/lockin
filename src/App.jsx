@@ -4,6 +4,7 @@ import Hero from './components/Hero.jsx';
 import './App.css';
 
 const ProductTour = lazy(() => import('./components/ProductTour.jsx'));
+const Windows = lazy(() => import('./components/Windows.jsx'));
 const Principles = lazy(() => import('./components/Principles.jsx'));
 const SiteFooter = lazy(() => import('./components/SiteFooter.jsx'));
 const GlowCursor = lazy(() => import('./components/GlowCursor.jsx'));
@@ -11,7 +12,6 @@ const GlowCursor = lazy(() => import('./components/GlowCursor.jsx'));
 export default function App() {
   const [cursorReady, setCursorReady] = useState(false);
   const [productActiveStep, setProductActiveStep] = useState('dashboard');
-  const [productInView, setProductInView] = useState(false);
 
   useEffect(() => {
     if ('requestIdleCallback' in window) {
@@ -21,6 +21,21 @@ export default function App() {
 
     const timeoutId = window.setTimeout(() => setCursorReady(true), 500);
     return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    // A fragment can arrive before either lazy boundary has mounted.
+    const restoreFragment = () => {
+      if (!document.getElementById('product') || !document.getElementById('download')) return;
+      const target = document.getElementById(window.location.hash.slice(1));
+      fragments.disconnect();
+      target?.scrollIntoView({ behavior: 'instant' });
+    };
+    const fragments = new MutationObserver(restoreFragment);
+    fragments.observe(document.getElementById('root'), { childList: true, subtree: true });
+    restoreFragment();
+
+    return () => fragments.disconnect();
   }, []);
 
   useEffect(() => {
@@ -91,17 +106,15 @@ export default function App() {
           />
         </Suspense>
       )}
-      <SiteHeader productInView={productInView} />
+      <SiteHeader />
       <main id="main" tabIndex={-1}>
         <Hero />
         <Suspense fallback={null}>
           <ProductTour
             activeStep={productActiveStep}
             onActiveStepChange={setProductActiveStep}
-            onPresentationChange={setProductInView}
           />
-        </Suspense>
-        <Suspense fallback={null}>
+          <Windows />
           <Principles />
         </Suspense>
       </main>

@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { platforms } from '../config/downloads.js';
 import SiteBrand from './SiteBrand.jsx';
 import { ArrowUpRight, CloseIcon, MenuIcon } from './icons.jsx';
 import SiteActionButton from './SiteActionButton.jsx';
@@ -8,10 +9,11 @@ import './SiteHeader.css';
 const links = [
   { href: '#top', label: 'Home' },
   { href: '#product', label: 'Product' },
-  { href: '#how', label: 'About the app' },
+  { href: '#windows', label: 'Windows' },
+  { href: '#how', label: 'How it works' },
 ];
 
-function SiteHeader({ productInView }) {
+function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [mobileViewport, setMobileViewport] = useState(
@@ -25,10 +27,6 @@ function SiteHeader({ productInView }) {
   const linkRefs = useRef(new Map());
   const activeRef = useRef('#top');
   const navIntentRef = useRef(null);
-  const scheduleActiveLinkUpdateRef = useRef(null);
-  const productInViewRef = useRef(productInView);
-  productInViewRef.current = productInView;
-  const currentActiveLink = productInView ? '#product' : activeLink;
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 1000px)');
@@ -90,7 +88,7 @@ function SiteHeader({ productInView }) {
     const sectionAt = (line) => {
       let candidate = '';
       targets().forEach(({ href, node }) => {
-        if (node.getBoundingClientRect().top <= line) candidate = href;
+        if (node.getBoundingClientRect().top <= line + 1) candidate = href;
       });
       return candidate;
     };
@@ -112,7 +110,9 @@ function SiteHeader({ productInView }) {
         const node = document.querySelector(intent.href);
         const padding =
           Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-        const arrived = node && Math.abs(node.getBoundingClientRect().top - padding) < 8;
+        const arrived = intent.href === '#top'
+          ? window.scrollY < 8
+          : node && Math.abs(node.getBoundingClientRect().top - padding) < 8;
         if (arrived || performance.now() > intent.until) navIntentRef.current = null;
         return;
       }
@@ -122,7 +122,6 @@ function SiteHeader({ productInView }) {
       // through tiny backward scrolls, so hysteresis prevents flicker without
       // delaying the next section's activation.
       const line = readingLine();
-      if (productInViewRef.current) return;
 
       const band = 28;
       const base = sectionAt(line);
@@ -140,7 +139,6 @@ function SiteHeader({ productInView }) {
       if (frame) return;
       frame = requestAnimationFrame(updateActiveLink);
     };
-    scheduleActiveLinkUpdateRef.current = scheduleActiveLinkUpdate;
 
     const connectObserver = () => {
       observer?.disconnect();
@@ -185,7 +183,6 @@ function SiteHeader({ productInView }) {
 
     return () => {
       alive = false;
-      scheduleActiveLinkUpdateRef.current = null;
       mutationObserver.disconnect();
       observer?.disconnect();
       window.removeEventListener('resize', connectObserver);
@@ -197,13 +194,9 @@ function SiteHeader({ productInView }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!productInView) scheduleActiveLinkUpdateRef.current?.();
-  }, [productInView]);
-
   useLayoutEffect(() => {
     const nav = navRef.current;
-    const link = linkRefs.current.get(currentActiveLink);
+    const link = linkRefs.current.get(activeLink);
     if (!nav || !link) return undefined;
 
     let mounted = true;
@@ -239,7 +232,7 @@ function SiteHeader({ productInView }) {
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateIndicator);
     };
-  }, [currentActiveLink]);
+  }, [activeLink]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -380,7 +373,7 @@ function SiteHeader({ productInView }) {
                       else linkRefs.current.delete(link.href);
                     }}
                     href={link.href}
-                    aria-current={currentActiveLink === link.href ? 'location' : undefined}
+                    aria-current={activeLink === link.href ? 'location' : undefined}
                     onClick={() => handleNavClick(link.href)}
                   >
                     {link.label}
@@ -392,8 +385,8 @@ function SiteHeader({ productInView }) {
 
           <div className="site-header__actions">
             {!mobileViewport && (
-              <SiteActionButton className="header-cta" size="sm" href="#product">
-                See the app
+              <SiteActionButton className="header-cta" size="sm" href="#download">
+                Downloads
                 <ArrowUpRight size={14} />
               </SiteActionButton>
             )}
@@ -432,7 +425,7 @@ function SiteHeader({ productInView }) {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    aria-current={currentActiveLink === link.href ? 'location' : undefined}
+                    aria-current={activeLink === link.href ? 'location' : undefined}
                     onClick={() => {
                       closeMenu();
                       handleNavClick(link.href);
@@ -446,7 +439,10 @@ function SiteHeader({ productInView }) {
             </ul>
           </nav>
           <div className="mobile-menu__foot">
-            <span>Lockin for Android</span>
+            <span>{platforms}</span>
+            <a className="text-link" href="#download" onClick={closeMenu}>
+              Downloads <ArrowUpRight size={14} />
+            </a>
           </div>
         </div>
       </div>

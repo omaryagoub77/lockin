@@ -34,26 +34,16 @@
   letter-spacing: -0.02em;
 }
 
-.principles__list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .principles__list li {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 0.5rem;
-  min-height: 190px;
-  padding: clamp(1.5rem, 2.5vw, 2rem) 1rem 1.5rem 0;
+  padding-bottom: 1.2rem;
 }
 
-.principles__list li:nth-child(odd) {
-  margin-right: 1.1rem;
-}
-
-.principles__list li:nth-child(even) {
-  padding-left: 1.1rem;
-  border-left: 1px solid var(--line);
+.principles__list li + li {
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--line);
 }
 
 .principles__index {
@@ -74,30 +64,45 @@
 }
 
 .principles__list p {
-  max-width: 32ch;
+  max-width: 54ch;
   margin-top: 0.65rem;
   color: var(--muted);
   font-size: 0.96rem;
   line-height: 1.55;
 }
 
-.principles__statement {
-  margin-top: clamp(5rem, 9vw, 8rem);
-  padding-top: clamp(2.4rem, 4vw, 3.6rem);
+.principles summary {
+  width: fit-content;
+  padding-block: 0.7rem;
+  color: var(--accent-soft);
+  cursor: pointer;
+  font-size: 0.93rem;
+  font-weight: 550;
 }
 
-.principles__statement-text {
-  max-width: 19ch;
-  background: linear-gradient(100deg, #f5f8f4 26%, #b6f0c6 72%, #6fdf94 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-family: var(--font-display);
-  font-size: clamp(2.3rem, 5.2vw, 5rem);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 1.04;
-  text-wrap: balance;
+.principles summary::marker {
+  color: var(--accent);
+}
+
+.principles summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.principles details p {
+  max-width: 62ch;
+  margin: 0 0 0.8rem;
+  color: var(--ink-soft);
+}
+
+.principles__devices {
+  margin-top: 1rem;
+  padding-block: 1rem;
+  border-block: 1px solid var(--line-strong);
+}
+
+.principles__devices summary {
+  font-size: 1.1rem;
 }
 
 .partner-value {
@@ -280,19 +285,6 @@
   font-weight: 700;
 }
 
-.partner-card__check {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
-  margin-left: auto;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(123, 237, 152, 0.12);
-  color: var(--accent);
-  font-size: 0.8rem;
-}
-
 .partner-card__note {
   margin-top: 1.2rem;
   color: var(--muted);
@@ -325,26 +317,8 @@
 }
 
 @media (max-width: 560px) {
-  .principles__list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .principles__list li {
-    min-height: auto;
-    padding-block: 1.5rem;
-  }
-
-  .principles__list li:nth-child(odd) {
-    margin-right: 0;
-  }
-
-  .principles__list li:nth-child(even) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .principles__statement-text {
-    max-width: 20ch;
+  .partner-card__icon {
+    display: none;
   }
 
   .partner-value__grid {

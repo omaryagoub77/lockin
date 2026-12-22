@@ -8,15 +8,13 @@ function PhoneFrame({ src, alt, className = '', priority = false, style, surface
         <img
           src={src}
           alt={alt}
-          width="720"
-          height="1560"
+          width="788"
+          height="1712"
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           draggable="false"
         />
-        <span className="phone__glare" aria-hidden="true" />
-        <span className="phone__camera" aria-hidden="true" />
       </div>
     </figure>
   );

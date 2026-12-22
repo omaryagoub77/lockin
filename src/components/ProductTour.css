@@ -45,6 +45,7 @@
 }
 
 .tour-grid {
+  --stage-height: min(78vh, 760px);
   display: grid;
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
   align-items: start;
@@ -61,7 +62,7 @@
 .tour-stage {
   position: relative;
   display: grid;
-  height: clamp(640px, 78vh, 760px);
+  height: var(--stage-height);
   padding-inline: 22px;
   place-items: center;
   overflow: visible;
@@ -130,7 +131,7 @@
 }
 
 .tour-stage .phone {
-  --phone-width: clamp(190px, 17vw, 230px);
+  --phone-width: min(clamp(218px, 20vw, 274px), 34vh);
   --phone-radius: 34px;
   filter: drop-shadow(0 32px 44px rgba(20, 38, 24, 0.28));
 }
@@ -147,7 +148,7 @@
   flex-direction: column;
   justify-content: center;
   padding-block: clamp(2.4rem, 4vw, 4rem);
-  opacity: 0.42;
+  opacity: 0.78;
   transition: opacity 600ms var(--ease-soft);
 }
 
@@ -195,15 +196,19 @@
 
 @media (max-width: 1180px) {
   .tour-grid {
+    --stage-height: min(78vh, 700px);
     gap: 3.5rem;
   }
 
-  .tour-stage {
-    height: clamp(620px, 74vh, 700px);
-  }
-
   .tour-stage .phone {
-    --phone-width: clamp(184px, 17.5vw, 214px);
+    --phone-width: min(24vw, 34vh);
+  }
+}
+
+@media (min-width: 981px) {
+  /* Leave enough sticky travel to show the full phone at the Stats anchor. */
+  .tour-step:last-child {
+    min-height: calc(var(--stage-height) + 1rem);
   }
 }
 
@@ -251,11 +256,6 @@
   .tour-step__mobile-screen {
     display: block;
     margin-top: 0;
-    opacity: 0;
-    transition: opacity 400ms var(--ease-soft);
-  }
-
-  .tour-step.is-active .tour-step__mobile-screen {
     opacity: 1;
   }
 

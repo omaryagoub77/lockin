@@ -1,7 +1,6 @@
 import SideRays from './SideRays.jsx';
-import apk from '../assets/apk/lockin.apk';
-import { ArrowRight, DownloadIcon } from './icons.jsx';
-import SpecularButton from './SpecularButton.jsx';
+import { ArrowRight } from './icons.jsx';
+import PlatformActions from './PlatformActions.jsx';
 import './Hero.css';
 
 export default function Hero() {
@@ -47,57 +46,14 @@ export default function Hero() {
           </h1>
 
           <p className="hero__lede">
-            Stop fighting your habits alone, build stronger habits with someone
-            who keeps you accountable.
+            Set limits on your phone and PC. Keep the apps you need open during focus time,
+            and ask a trusted partner when you need an exception.
           </p>
 
-          <div className="hero__actions">
-            <SpecularButton
-              className="hero__button hero__button--download"
-              href={apk}
-              download="lockin.apk"
-              size="lg"
-              radius={40}
-              tint="#10b91c"
-              tintOpacity={0.04}
-              textColor="#f5f5f5"
-              lineColor="#10b930"
-              baseColor="#525252"
-              intensity={2}
-              idleIntensity={0.35}
-              shineSize={10}
-              shineFade={34}
-              thickness={1.2}
-              glow={1.5}
-              followMouse
-              proximity={250}
-            >
-              <DownloadIcon size={17} />
-              Download for Android
-            </SpecularButton>
-            <SpecularButton
-              className="hero__button"
-              href="#product"
-              size="lg"
-              radius={40}
-              tint="#10b91c"
-              tintOpacity={0.04}
-              textColor="#f5f5f5"
-              lineColor="#10b930"
-              baseColor="#525252"
-              intensity={2}
-              idleIntensity={0.35}
-              shineSize={10}
-              shineFade={34}
-              thickness={1.2}
-              glow={1.5}
-              followMouse
-              proximity={250}
-            >
-              Explore the app
-              <ArrowRight />
-            </SpecularButton>
-          </div>
+          <PlatformActions hero />
+          <a className="text-link hero__explore" href="#product">
+            Explore the app <ArrowRight />
+          </a>
         </div>
       </div>
     </section>

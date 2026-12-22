@@ -1,48 +1,53 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import PhoneFrame from './PhoneFrame.jsx';
 import LaserFlow from './LaserFlow.jsx';
-import todayScreen from '../assets/screens/today.jpg';
-import limitsScreen from '../assets/screens/limits.jpg';
-import focusScreen from '../assets/screens/focus.jpg';
-import approvalsScreen from '../assets/screens/approvals.jpg';
-import statsScreen from '../assets/screens/stats.jpg';
+import homeScreen from '../assets/screens/home-dark.png';
+import limitsScreen from '../assets/screens/limits-dark.png';
+import focusScreen from '../assets/screens/focus-dark.png';
+import partnerScreen from '../assets/screens/partner-dark.png';
+import statsScreen from '../assets/screens/stats-dark.png';
 import './ProductTour.css';
 
 const steps = [
   {
     id: 'dashboard',
-    title: 'Know where today stands.',
-    copy: 'See your screen time, remaining allowance, and app-by-app usage at a glance.',
-    screen: todayScreen,
-    alt: 'Lockin dashboard showing daily screen time, a seven hour goal, and remaining time for YouTube, Instagram and TikTok.',
+    label: 'Home',
+    title: 'See how today is going.',
+    copy: 'Compare screen time with yesterday, check your streak and see how much time you have left.',
+    screen: homeScreen,
+    alt: 'Lockin Home shows 2h 14m of screen time, 36 minutes left and a 12-day streak.',
   },
   {
     id: 'limits',
-    title: 'Your apps. Your limits.',
-    copy: 'Set a daily allowance for each app. Lockin keeps the clock.',
+    label: 'Limits',
+    title: 'Give distractions a budget.',
+    copy: 'Set a daily limit for one app or share an allowance across several. Schedule Bedtime for the nights you choose.',
     screen: limitsScreen,
-    alt: 'Lockin App Limits screen showing YouTube with a 3 hour 30 minute daily limit, Instagram at 1 hour 30 minutes, and TikTok at 2 hours.',
+    alt: 'Limits shows separate TikTok, Instagram and YouTube allowances, plus Bedtime and site controls.',
   },
   {
     id: 'focus',
-    title: 'One timer. No exits.',
-    copy: 'Start a session. Locked apps stay closed until time is up.',
+    label: 'Focus',
+    title: 'Keep the essentials open.',
+    copy: 'Choose a timer and the apps you need. Existing limits still apply. Ask your partner if you need to finish early.',
     screen: focusScreen,
-    alt: 'Lockin Focus screen with a 25 minute timer and a Start Focus button.',
+    alt: 'Focus is set to 25 minutes with preset durations and an Allowed apps selector.',
   },
   {
     id: 'partner',
-    title: 'A partner holds the key.',
-    copy: 'Every exception becomes a request. They approve it — or leave it locked.',
-    screen: approvalsScreen,
-    alt: 'Lockin Approvals screen showing an accountability partner and a list of incoming requests with Approved and Cancelled statuses.',
+    label: 'Partner',
+    title: 'Ask for a little extra time.',
+    copy: 'Your partner can approve a one-time pass without changing tomorrow’s limit. Check sent requests and past decisions in one place.',
+    screen: partnerScreen,
+    alt: 'The partner inbox shows a pending request for 15 more minutes on Instagram.',
   },
   {
     id: 'stats',
-    title: 'See where it went.',
-    copy: 'Today, 7 days, 30 days. Honest numbers, no judgment.',
+    label: 'Stats',
+    title: 'Find the patterns in your week.',
+    copy: 'Compare today, the last 7 days or the last 14 days. See which apps took the most time and review your focus sessions.',
     screen: statsScreen,
-    alt: 'Lockin Stats screen showing screen time, limited app usage, focus time, active limits, and an hourly usage chart.',
+    alt: 'Statistics shows a seven-day chart, a daily average of 2h 16m and the top apps.',
   },
 ];
 
@@ -61,14 +66,13 @@ const laserFlowConfig = {
   speed: 1.2,
 };
 
-function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
+function ProductTour({ activeStep, onActiveStepChange }) {
   const active = Math.max(0, steps.findIndex((step) => step.id === activeStep));
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 980px)').matches);
   const stepRefs = useRef([]);
   const desktopSurfaceRef = useRef(null);
   const mobileSurfaceRef = useRef(null);
   const activeRef = useRef(0);
-  const presentingRef = useRef(false);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 980px)');
@@ -103,23 +107,6 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
         activeRef.current = bestIndex;
         onActiveStepChange(steps[bestIndex].id);
       }
-
-      const product = document.getElementById('product');
-      const productRect = product?.getBoundingClientRect();
-      const headerBottom =
-        document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 72;
-      const productLine = Math.min(
-        Math.round(headerBottom + 8),
-        Math.round(window.innerHeight * 0.3),
-      );
-      const isPresentingProduct =
-        productRect &&
-        productRect.top < window.innerHeight &&
-        productRect.bottom > productLine;
-      if (Boolean(isPresentingProduct) !== presentingRef.current) {
-        presentingRef.current = Boolean(isPresentingProduct);
-        onPresentationChange(presentingRef.current);
-      }
     };
 
     const onScroll = () => {
@@ -136,14 +123,14 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
       window.removeEventListener('resize', onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [onActiveStepChange, onPresentationChange]);
+  }, [onActiveStepChange]);
 
   return (
     <section className="section tour" id="product" aria-labelledby="tour-title">
       <div className="container tour-intro">
         <p className="eyebrow" data-reveal="fade">
           <span className="dot" />
-          The system
+          Android tour
         </p>
         <div className="tour-intro__grid">
           <h2 id="tour-title" data-reveal>
@@ -151,34 +138,38 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
             <br />
             Five <span className="accent-text">screens.</span>
           </h2>
+          <p className="tour-intro__aside" data-reveal>
+            These screens use sample data. The download is an overlay debug build. Site and feed
+            controls require the separate Accessibility version.
+          </p>
         </div>
       </div>
 
       <div className="container tour-grid">
-        <div className="tour-visual" aria-hidden="true">
-          <div className="tour-stage">
-            <div className="tour-stage__glow" />
-            {steps.map((step, index) => (
-              <div
-                className={`tour-screen${index === active ? ' is-active' : ''}`}
-                key={step.id}
-              >
-                <PhoneFrame
-                  src={step.screen}
-                  alt=""
-                  surfaceRef={index === active ? desktopSurfaceRef : undefined}
-                />
-              </div>
-            ))}
-            {!compact && (
+        {!compact && (
+          <div className="tour-visual" aria-hidden="true">
+            <div className="tour-stage">
+              <div className="tour-stage__glow" />
+              {steps.map((step, index) => (
+                <div
+                  className={`tour-screen${index === active ? ' is-active' : ''}`}
+                  key={step.id}
+                >
+                  <PhoneFrame
+                    src={step.screen}
+                    alt=""
+                    surfaceRef={index === active ? desktopSurfaceRef : undefined}
+                  />
+                </div>
+              ))}
               <LaserFlow
                 {...laserFlowConfig}
                 className="tour-stage__laser"
                 surfaceRef={desktopSurfaceRef}
               />
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="tour-steps">
           {steps.map((step, index) => (
@@ -192,7 +183,9 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
               aria-labelledby={`${step.id}-title`}
             >
               <div className="tour-step__meta">
-                <span className="tour-step__index">{String(index + 1).padStart(2, '0')}</span>
+                <span className="tour-step__index">
+                  {String(index + 1).padStart(2, '0')} · {step.label}
+                </span>
               </div>
 
               <div className="tour-step__body">
@@ -201,20 +194,24 @@ function ProductTour({ activeStep, onActiveStepChange, onPresentationChange }) {
                   <p>{step.copy}</p>
                 </div>
 
-                <div className="tour-step__mobile-screen">
-                  {compact && index === active && (
-                    <LaserFlow
-                      {...laserFlowConfig}
-                      className="tour-mobile-laser"
-                      surfaceRef={mobileSurfaceRef}
+                {compact ? (
+                  <div className="tour-step__mobile-screen">
+                    {index === active && (
+                      <LaserFlow
+                        {...laserFlowConfig}
+                        className="tour-mobile-laser"
+                        surfaceRef={mobileSurfaceRef}
+                      />
+                    )}
+                    <PhoneFrame
+                      src={step.screen}
+                      alt={step.alt}
+                      surfaceRef={index === active ? mobileSurfaceRef : undefined}
                     />
-                  )}
-                  <PhoneFrame
-                    src={step.screen}
-                    alt={step.alt}
-                    surfaceRef={index === active ? mobileSurfaceRef : undefined}
-                  />
-                </div>
+                  </div>
+                ) : (
+                  <span className="visually-hidden" role="img" aria-label={step.alt} />
+                )}
               </div>
             </article>
           ))}

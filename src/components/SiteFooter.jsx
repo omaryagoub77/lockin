@@ -1,7 +1,7 @@
 import BrandLogo from './BrandLogo.jsx';
-import { ArrowUp, DownloadIcon } from './icons.jsx';
-import apk from '../assets/apk/lockin.apk';
-import SiteActionButton from './SiteActionButton.jsx';
+import { ArrowUp } from './icons.jsx';
+import PlatformActions from './PlatformActions.jsx';
+import { platforms } from '../config/downloads.js';
 import './SiteFooter.css';
 
 export default function SiteFooter() {
@@ -9,10 +9,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer__cta" id="download">
         <h2>Take back your time.</h2>
-        <SiteActionButton className="btn btn--primary" href={apk} download="lockin.apk">
-          <DownloadIcon size={17} />
-          Download for Android
-        </SiteActionButton>
+        <PlatformActions />
       </div>
 
       <div className="container site-footer__top">
@@ -20,7 +17,7 @@ export default function SiteFooter() {
           <a href="#top" aria-label="Lockin — back to top">
             <BrandLogo />
           </a>
-          <p>Screen time and focus, built for Android.</p>
+          <p>Set limits on your phone and PC. Make room for work, sleep and the apps you need.</p>
         </div>
 
         <nav className="site-footer__nav" aria-label="Footer">
@@ -31,13 +28,16 @@ export default function SiteFooter() {
                 <a href="#product">Product</a>
               </li>
               <li>
+                <a href="#windows">Windows</a>
+              </li>
+              <li>
                 <a href="#how">How it works</a>
               </li>
               <li>
                 <a href="#partner-value">Why a partner</a>
               </li>
               <li>
-                <a href="#download">Lock in</a>
+                <a href="#download">Downloads</a>
               </li>
             </ul>
           </div>
@@ -45,7 +45,7 @@ export default function SiteFooter() {
             <p className="site-footer__heading">Screens</p>
             <ul>
               <li>
-                <a href="#dashboard">Dashboard</a>
+                <a href="#dashboard">Home</a>
               </li>
               <li>
                 <a href="#limits">Limits</a>
@@ -66,7 +66,7 @@ export default function SiteFooter() {
 
       <div className="container site-footer__bottom">
         <p>© 2026 Lockin</p>
-        <p>Built for Android.</p>
+        <p>{platforms}</p>
         <a href="#top">
           Back to top
           <ArrowUp size={13} />

@@ -368,8 +368,12 @@
   color: #ffffff;
 }
 
+.mobile-menu nav a:focus-visible {
+  outline-offset: -3px;
+}
+
 .mobile-menu nav a[aria-current='location'] {
-  color: #ffffff;
+  color: var(--accent);
 }
 
 .mobile-menu nav a svg {
@@ -379,7 +383,7 @@
 .mobile-menu__foot {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
